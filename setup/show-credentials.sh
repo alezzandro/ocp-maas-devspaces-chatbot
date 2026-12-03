@@ -66,4 +66,15 @@ else
 fi
 
 echo ""
+echo "--- NeMo Guardrails (optional) ---"
+GUARDED_CHAT=$(oc get route guarded-chat -n nemo-guardrails -o jsonpath='{.spec.host}' 2>/dev/null || true)
+if [[ -n "${GUARDED_CHAT}" ]]; then
+  echo "Guarded support chat: https://${GUARDED_CHAT}"
+  echo "Chips: Customer ticket (blocked) then Ops question (allowed)."
+  echo "Open WebUI remains the unguarded support chatbot."
+else
+  echo "Not installed. After phases 0-10: bash setup/12-nemo-guardrails.sh"
+fi
+
+echo ""
 echo "========================================="

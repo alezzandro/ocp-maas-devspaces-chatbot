@@ -1,0 +1,38 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-chat-ingress
+  namespace: nemo-guardrails
+  labels:
+    app.kubernetes.io/part-of: nemo-guardrails-lab
+spec:
+  podSelector:
+    matchLabels:
+      app: guarded-chat
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: openshift-ingress
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-build-egress
+  namespace: nemo-guardrails
+  labels:
+    app.kubernetes.io/part-of: nemo-guardrails-lab
+spec:
+  podSelector:
+    matchExpressions:
+      - key: openshift.io/build.name
+        operator: Exists
+  policyTypes:
+    - Egress
+  egress:
+    - {}

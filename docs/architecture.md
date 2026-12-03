@@ -51,6 +51,8 @@ This demo deploys a governed AI model serving platform on OpenShift using Red Ha
 | ogx-postgres | Dedicated PostgreSQL for the `rh` OGX distro | `models-as-a-service` |
 | CheCluster | Dev Spaces platform for cloud IDEs | `openshift-devspaces` |
 | Open WebUI | Self-hosted chatbot interface | `open-webui` |
+| NemoGuardrails (optional) | TrustyAI NeMo content policy in front of MaaS Qwen | `nemo-guardrails` |
+| Guarded chat (optional) | Presenter chatbot UI for the PII act | `nemo-guardrails` |
 | Demo bootstrapper | Keep-alive pod that clones git and runs `setup/full-setup.sh` | `rh-demo-bootstrapper` |
 | Web Terminal Operator | Console masthead terminal for in-cluster troubleshooting | `openshift-operators` |
 
@@ -190,6 +192,7 @@ The OpenShift AI Subscription uses channel **`stable-3.x`** with Automatic appro
 14. **Usage dashboard** — Perses queries Limitador `authorized_hits_total` / `authorized_calls_total`. Those series exist only after TokenRateLimitPolicy sees `auth.identity`. Competing `*-kserve-route-authn` or a mismatched `MaaSModelRef` name zeros the counters. After a chat, scrape is ~30s. See [Limitador metrics](https://docs.kuadrant.io/latest/kuadrant-operator/doc/user-guides/observability/limitador-metrics/).
 15. **Gen AI Playground (LlamaStack → OGX)** — OpenShift AI 3.5 replaced `LlamaStackDistribution` with `OGXServer`. The `rh` distribution requires dedicated PostgreSQL (`POSTGRES_*`). Remote vLLM must be HTTPS ClusterIP with `VLLM_TLS_VERIFY=false`. Do **not** set `spec.providers.inference.remote.vllm` on the CR (operator OCI 401 / `ConfigGenerationFailed`). Env + `overrideConfig` ConfigMap `ogx-playground-config` restores Granite embeddings + FAISS so Playground `POST /v1/vector_stores` returns HTTP 200. See [Working with OGX (3.5)](https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/working_with_ogx/) and [Playground (3.5)](https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/experimenting_with_models_in_the_gen_ai_playground/index).
 16. **In-cluster bootstrapper** — `git config --global --add safe.directory /work/src` because the PVC clone is not owned by the container user. `oc logs` only follows PID 1; after a failure the entrypoint sleeps — resume with `DEMO_RETRY=true` and delete the pod (see [bootstrapper.md](bootstrapper.md)). After setup succeeds, leave `DEMO_RETRY=false` and clear `DEMO_SETUP_ARGS`. An overnight pod restart with those flags still set re-runs a phase and overwrites `/work/status` to `failed` even when serving is healthy. `health-check.sh --fix` clears leftover retry when the LLM is Ready.
+17. **NeMo Guardrails (optional)** — Not part of `full-setup.sh`. `NemoGuardrails/qwen-safety` is the 3.5 recommended framework ([Enable AI safety with NeMo Guardrails](https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/enabling_ai_safety_with_guardrails/enabling-ai-safety-with-nemo-guardrails_nemo-guardrails)). FMS `GuardrailsOrchestrator` is deprecated and is not installed. The presenter UI is Route `guarded-chat`; Open WebUI stays on unguarded MaaS. See [nemo-guardrails.md](nemo-guardrails.md).
 
 ## References
 
@@ -200,3 +203,5 @@ The OpenShift AI Subscription uses channel **`stable-3.x`** with Automatic appro
 - [Experimenting with models in the Gen AI Playground (3.5)](https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/experimenting_with_models_in_the_gen_ai_playground/index)
 - [In-cluster demo bootstrapper](bootstrapper.md)
 - [OpenShift Web terminal](https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/web_console/web-terminal)
+- [Enable AI safety with NeMo Guardrails (3.5)](https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/enabling_ai_safety_with_guardrails/enabling-ai-safety-with-nemo-guardrails_nemo-guardrails)
+- [NeMo Guardrails overlay](nemo-guardrails.md)

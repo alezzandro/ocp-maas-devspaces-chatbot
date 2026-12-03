@@ -21,11 +21,15 @@ fi
 
 echo "2. Setting up Python virtual environment..."
 cd "$GPU_PROVISIONER_DIR"
-if [[ ! -d ".venv" ]]; then
+# Recreate when missing, or when pip is broken after a host Python upgrade
+# (the venv python symlink follows /usr/bin/python3).
+if [[ ! -x .venv/bin/python ]] || ! .venv/bin/python -c "import pip" &>/dev/null; then
+  echo "   Recreating virtualenv with $(python3 --version)..."
+  rm -rf .venv
   python3 -m venv .venv
 fi
 source .venv/bin/activate
-pip install -e . --quiet
+python -m pip install -e . --quiet
 
 echo "3. Running GPU provisioner (g6.2xlarge, 1 replica)..."
 ocp-gpu-provisioner --instance-type g6.2xlarge --replicas 1

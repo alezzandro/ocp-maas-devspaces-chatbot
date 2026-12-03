@@ -1,0 +1,15 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: guarded-chat-view
+  namespace: nemo-guardrails
+  labels:
+    app.kubernetes.io/part-of: nemo-guardrails-lab
+subjects:
+  - kind: ServiceAccount
+    name: guarded-chat
+    namespace: nemo-guardrails
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view

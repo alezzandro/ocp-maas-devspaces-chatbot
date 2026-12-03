@@ -46,6 +46,7 @@ Use this infographic as a leave-behind or pre-briefing asset for stakeholders:
 | **Shadow AI / security risk** | Centralized model serving eliminates need for external API calls with corporate data |
 | **Model lifecycle governance** | Catalog -> Registry -> Deploy flow provides full traceability |
 | **Multi-tenant resource sharing** | Rate limiting prevents any single consumer from monopolizing GPU resources |
+| **Valid API key still leaks PII** | Optional TrustyAI NeMo Guardrails overlay blocks email/SSN in the prompt before Qwen; MaaS still meters the allowed path |
 
 ## Product Features Showcased
 
@@ -59,6 +60,7 @@ Use this infographic as a leave-behind or pre-briefing asset for stakeholders:
 | MaaS Observability | Token consumption dashboards (Perses) | GA | Showback reporting, capacity planning |
 | Dev Spaces | Cloud IDE with AI extensions | GA | Consistent dev environments, zero local setup |
 | Gen AI Studio | Playground for model testing | GA | Quick validation before integration |
+| NeMo Guardrails (optional) | TrustyAI `NemoGuardrails` + presenter chat | GA in 3.5 | Content policy in front of the same MaaS model |
 
 ## Pre-Demo Checklist
 
@@ -334,7 +336,8 @@ Before starting the live demo:
 | Dev Spaces live coding | 5-7 min | 26 min |
 | Chatbot interaction | 3-4 min | 30 min |
 | Observability + wrap-up | 2-3 min | 33 min |
-| **Total** | **~25-33 min** | |
+| Optional: NeMo Guardrails | 4 min | 37 min |
+| **Total** | **~25-33 min** (37 min with NeMo) | |
 
 **Tips:**
 - If short on time, combine screens 1-3 into a quick walkthrough (3 min total)
@@ -345,7 +348,7 @@ Before starting the live demo:
 
 Run this only after phases 0–10. It is not part of `setup/full-setup.sh`.
 
-The act adds a presenter page at `https://agent-console.<cluster-domain>`. Open that page. Pick the platform agent, list pods, then try pod logs. Switch to the untrusted agent and list pods again. The walkthrough is in [agent-identity.md](agent-identity.md). Kata, OpenShell, and NeMo Guardrails are not installed.
+The act adds a presenter page at `https://agent-console.<cluster-domain>`. Open that page. Pick the platform agent, list pods, then try pod logs. Switch to the untrusted agent and list pods again. The walkthrough is in [agent-identity.md](agent-identity.md). That overlay does not install NeMo Guardrails.
 
 ```bash
 bash setup/11-agent-identity.sh
@@ -353,7 +356,21 @@ bash setup/11-verify-agent-identity.sh
 bash setup/11-uninstall-agent-identity.sh
 ```
 
-Presenter notes: [agent-identity.md](agent-identity.md). Kata, OpenShell, and NeMo Guardrails are not installed.
+Presenter notes: [agent-identity.md](agent-identity.md).
+
+## Optional act: TrustyAI NeMo Guardrails
+
+Run this only after phases 0–10. It is not part of `setup/full-setup.sh`. Independent of agent-identity.
+
+After Observability, keep Open WebUI open and send the customer ticket with an email and SSN. Qwen answers. Then open `https://guarded-chat.<cluster-domain>` and click **Customer ticket**, then **Ops question**. The walkthrough is in [nemo-guardrails.md](nemo-guardrails.md).
+
+```bash
+bash setup/12-nemo-guardrails.sh
+bash setup/12-verify-nemo-guardrails.sh
+bash setup/12-uninstall-nemo-guardrails.sh
+```
+
+Presenter notes: [nemo-guardrails.md](nemo-guardrails.md). Rails are Presidio + regex in the NeMo pod, not a second GPU model. Open WebUI stays on unguarded MaaS so screens 5–7 do not change.
 
 ## Overnight / in-cluster setup
 
@@ -379,3 +396,4 @@ Do **not** scale `LLMInferenceService` `qwen3-8b-fp8` to 0 between visitors unle
 | In-cluster bootstrapper | [bootstrapper.md](bootstrapper.md) |
 | Web Terminal | [OpenShift Web terminal](https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/web_console/web-terminal) |
 | Agent identity (optional) | [Constraining AI agents with Red Hat AI](https://developers.redhat.com/articles/2026/09/16/constraining-ai-agents-with-red-hat-ai-containment-identity-and-governance) and [Zero Trust Workload Identity Manager](https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/security_and_compliance/zero-trust-workload-identity-manager) |
+| NeMo Guardrails (optional) | [Enable AI safety with NeMo Guardrails (3.5)](https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/enabling_ai_safety_with_guardrails/enabling-ai-safety-with-nemo-guardrails_nemo-guardrails) |

@@ -1,0 +1,22 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: guarded-chat
+  namespace: nemo-guardrails
+  labels:
+    app: guarded-chat
+    app.kubernetes.io/part-of: nemo-guardrails-lab
+  annotations:
+    haproxy.router.openshift.io/timeout: 120s
+spec:
+  host: guarded-chat.__CLUSTER_DOMAIN__
+  to:
+    kind: Service
+    name: guarded-chat
+    weight: 100
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None

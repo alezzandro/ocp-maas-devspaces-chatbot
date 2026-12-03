@@ -462,6 +462,34 @@ else
 fi
 echo ""
 
+# ─── 14. NeMo Guardrails (optional overlay) ─────────────────────────────────────
+echo "14. NeMo Guardrails (optional)"
+NEMO_INSTALLED=0
+if oc get ns nemo-guardrails &>/dev/null; then
+  NEMO_INSTALLED=1
+  NEMO_PHASE=$(oc get nemoguardrails qwen-safety -n nemo-guardrails \
+    -o jsonpath='{.status.phase}' 2>/dev/null || echo "missing")
+  NEMO_READY=$(oc get deploy qwen-safety -n nemo-guardrails \
+    -o jsonpath='{.status.readyReplicas}' 2>/dev/null || echo "0")
+  NEMO_READY=${NEMO_READY:-0}
+  if [[ "$NEMO_PHASE" == "Ready" || "$NEMO_PHASE" == "True" || "$NEMO_READY" -ge 1 ]]; then
+    check_pass "NemoGuardrails/qwen-safety: Ready"
+  else
+    check_fail "NemoGuardrails/qwen-safety: ${NEMO_PHASE} (readyReplicas=${NEMO_READY})"
+  fi
+  CHAT_READY=$(oc get deploy guarded-chat -n nemo-guardrails \
+    -o jsonpath='{.status.readyReplicas}' 2>/dev/null || echo "0")
+  CHAT_READY=${CHAT_READY:-0}
+  if [[ "$CHAT_READY" -ge 1 ]]; then
+    check_pass "nemo-guardrails/guarded-chat: Ready"
+  else
+    check_fail "nemo-guardrails/guarded-chat: not Ready"
+  fi
+else
+  check_warn "NeMo Guardrails is not installed (optional lab)"
+fi
+echo ""
+
 # ─── Summary ────────────────────────────────────────────────────────────────────
 echo "========================================="
 if [[ "$ERRORS" -eq 0 ]]; then
@@ -978,6 +1006,29 @@ print("webui config patched")
           oc rollout status "deploy/${dep}" -n agent-governance --timeout=180s 2>/dev/null || true
         fi
       done
+    fi
+  fi
+
+  # Fix 15: optional NeMo Guardrails overlay. Bounce only when the CR or chat
+  # UI is installed and not Ready. Do not create the overlay from --fix.
+  if [[ "${NEMO_INSTALLED}" == "1" ]]; then
+    NEMO_NOW=$(oc get deploy qwen-safety -n nemo-guardrails \
+      -o jsonpath='{.status.readyReplicas}' 2>/dev/null || echo "0")
+    NEMO_NOW=${NEMO_NOW:-0}
+    if [[ "$NEMO_NOW" -lt 1 ]]; then
+      echo ""
+      echo ">>> Restarting NemoGuardrails/qwen-safety..."
+      oc rollout restart deploy/qwen-safety -n nemo-guardrails 2>/dev/null || true
+      oc rollout status deploy/qwen-safety -n nemo-guardrails --timeout=180s 2>/dev/null || true
+    fi
+    CHAT_NOW=$(oc get deploy guarded-chat -n nemo-guardrails \
+      -o jsonpath='{.status.readyReplicas}' 2>/dev/null || echo "0")
+    CHAT_NOW=${CHAT_NOW:-0}
+    if [[ "$CHAT_NOW" -lt 1 ]]; then
+      echo ""
+      echo ">>> Restarting nemo-guardrails/guarded-chat..."
+      oc rollout restart deploy/guarded-chat -n nemo-guardrails 2>/dev/null || true
+      oc rollout status deploy/guarded-chat -n nemo-guardrails --timeout=180s 2>/dev/null || true
     fi
   fi
 

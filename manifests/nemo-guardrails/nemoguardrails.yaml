@@ -1,0 +1,24 @@
+apiVersion: trustyai.opendatahub.io/v1alpha1
+kind: NemoGuardrails
+metadata:
+  name: qwen-safety
+  namespace: nemo-guardrails
+  annotations:
+    security.opendatahub.io/enable-auth: "true"
+  labels:
+    app.kubernetes.io/part-of: nemo-guardrails-lab
+spec:
+  replicas: 1
+  nemoConfigs:
+    - name: pii-ticket
+      default: true
+      configMaps:
+        - nemo-pii-ticket
+  env:
+    - name: MAAS_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: nemo-maas-apikey
+          key: api-key
+  caBundleConfig:
+    configMapName: maas-ingress-ca

@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nemo-pii-ticket
+  namespace: nemo-guardrails
+  labels:
+    app.kubernetes.io/part-of: nemo-guardrails-lab
+data:
+  rails.co: |
+    # Built-in Presidio and regex rails only.
+  config.yaml: |
+    models:
+      - type: main
+        engine: openai
+        model: qwen3-8b-fp8
+        api_key_env_var: MAAS_API_KEY
+        parameters:
+          base_url: "__MAAS_BASE_URL__"
+    rails:
+      config:
+        sensitive_data_detection:
+          input:
+            entities:
+              - EMAIL_ADDRESS
+              - PHONE_NUMBER
+          output:
+            entities:
+              - EMAIL_ADDRESS
+        regex_detection:
+          input:
+            patterns:
+              - "\\b(password|secret|api[_-]?key|token)\\b"
+              - "\\d{3}-\\d{2}-\\d{4}"
+            case_insensitive: true
+      input:
+        flows:
+          - detect sensitive data on input
+          - regex check input
+      output:
+        flows:
+          - detect sensitive data on output

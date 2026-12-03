@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nemo-guardrails
+  labels:
+    app.kubernetes.io/part-of: nemo-guardrails-lab
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+  annotations:
+    openshift.io/display-name: "TrustyAI NeMo Guardrails"
+    openshift.io/description: "Optional PII guardrails overlay in front of MaaS Qwen"

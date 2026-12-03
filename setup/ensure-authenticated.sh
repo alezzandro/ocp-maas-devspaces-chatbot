@@ -5,7 +5,16 @@ if ! command -v oc &>/dev/null; then
   exit 1
 fi
 
-if ! oc whoami &>/dev/null; then
+# Sandbox DNS can flake between phases; retry before treating it as logout.
+AUTH_OK=0
+for _ in 1 2 3 4 5 6; do
+  if oc whoami &>/dev/null; then
+    AUTH_OK=1
+    break
+  fi
+  sleep 2
+done
+if [[ "$AUTH_OK" -ne 1 ]]; then
   echo "ERROR: Not authenticated to OpenShift."
   echo "       Laptop: run 'oc login' first."
   echo "       In-cluster: use manifests/bootstrapper (ServiceAccount demo-runner + cluster-admin)."

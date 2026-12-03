@@ -19,6 +19,7 @@ Dev Spaces and Open WebUI use **independent subscriptions and API keys** for sep
 | Chatbot Interface | Open WebUI | Self-hosted chat UI connected to the governed model endpoint |
 | Gen AI Playground | OpenShift AI 3.5 OGX | Prompt testing with Granite embeddings + optional OpenShift MCP |
 | GPU Model Serving | KServe + vLLM | Production-grade inference on NVIDIA L4 GPU |
+| NeMo Guardrails (optional) | OpenShift AI 3.5 TrustyAI | PII/content policy in front of the same MaaS model |
 
 ## Quick Start
 
@@ -82,6 +83,7 @@ See [docs/architecture.md](docs/architecture.md) for the 3.5 request path, OGX P
 | 9 | `09-deploy-devspaces.sh` | 5-10 min | CheCluster + Continue ConfigMaps |
 | 10 | `10-deploy-chatbot.sh` | 2-5 min | Open WebUI (legacy function calling) |
 | optional | `11-agent-identity.sh` | 15-25 min | Presenter page for two SPIFFE identities and MCP tool policy. Not part of `full-setup.sh`. |
+| optional | `12-nemo-guardrails.sh` | 5-10 min | TrustyAI NeMo Guardrails + guarded chat UI (ticket PII). Not part of `full-setup.sh`. |
 
 Laptop-free: apply `manifests/bootstrapper/` instead of running phases on a laptop. The keep-alive pod clones this git repo and executes `setup/full-setup.sh` (phases 0–10). See [docs/bootstrapper.md](docs/bootstrapper.md).
 
@@ -107,6 +109,11 @@ bash setup/uninstall-demo.sh
 bash setup/11-agent-identity.sh
 bash setup/11-verify-agent-identity.sh
 bash setup/11-uninstall-agent-identity.sh
+
+# Optional NeMo Guardrails lab (after phases 0-10). Does not run with full-setup.sh.
+bash setup/12-nemo-guardrails.sh
+bash setup/12-verify-nemo-guardrails.sh
+bash setup/12-uninstall-nemo-guardrails.sh
 ```
 
 ## Documentation
@@ -117,6 +124,8 @@ bash setup/11-uninstall-agent-identity.sh
 | [docs/architecture.md](docs/architecture.md) | Request path, MaaS identity, OGX Playground, 3.5 notes |
 | [docs/bootstrapper.md](docs/bootstrapper.md) | In-cluster kickoff, Web Terminal, `DEMO_RETRY`, image rebuild |
 | [docs/demo-guide.md](docs/demo-guide.md) | Presenter script, talking points, overnight recovery |
+| [docs/nemo-guardrails.md](docs/nemo-guardrails.md) | Optional TrustyAI NeMo Guardrails PII act |
+| [docs/agent-identity.md](docs/agent-identity.md) | Optional SPIFFE agent-identity act |
 
 ## Demo Delivery
 
@@ -147,6 +156,7 @@ See [docs/demo-guide.md](docs/demo-guide.md) for the full presenter script with:
 - [In-cluster demo bootstrapper](docs/bootstrapper.md) — UBI9 image `apps/demo-bootstrapper/Containerfile`, `quay.io/aarrichi/rh-demo-bootstrapper:ubi9-1`
 - [Constraining AI agents with Red Hat AI](https://developers.redhat.com/articles/2026/09/16/constraining-ai-agents-with-red-hat-ai-containment-identity-and-governance)
 - [Zero Trust Workload Identity Manager (OpenShift 4.22)](https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/security_and_compliance/zero-trust-workload-identity-manager)
+- [Enable AI safety with NeMo Guardrails (OpenShift AI 3.5)](https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/enabling_ai_safety_with_guardrails/enabling-ai-safety-with-nemo-guardrails_nemo-guardrails)
 
 ## License
 

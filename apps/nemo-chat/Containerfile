@@ -1,0 +1,13 @@
+FROM registry.access.redhat.com/ubi9/python-311:latest
+
+USER 0
+WORKDIR /opt/app
+COPY app.py chat.html /opt/app/
+RUN chmod 0755 /opt/app/app.py
+
+USER 1001
+ENV HOME=/opt/app \
+    PORT=8080
+
+EXPOSE 8080
+CMD ["python3", "/opt/app/app.py"]

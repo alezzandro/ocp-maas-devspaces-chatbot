@@ -1,6 +1,6 @@
 # Optional act: non-human identity for a platform agent
 
-Run this after the Models-as-a-Service lab (phases 0–10). `setup/full-setup.sh` does not call it. The act follows [Constraining AI agents with Red Hat AI](https://developers.redhat.com/articles/2026/09/16/constraining-ai-agents-with-red-hat-ai-containment-identity-and-governance) for containment, SPIFFE identity, and tool governance. It does not install Kata, OpenShell, or NeMo Guardrails.
+Run this after the Models-as-a-Service lab (phases 0–10). `setup/full-setup.sh` does not call it. The act follows [Constraining AI agents with Red Hat AI](https://developers.redhat.com/articles/2026/09/16/constraining-ai-agents-with-red-hat-ai-containment-identity-and-governance) for containment, SPIFFE identity, and tool governance. It does not install Kata or OpenShell. NeMo Guardrails is a separate optional overlay (`setup/12-nemo-guardrails.sh`); see [nemo-guardrails.md](nemo-guardrails.md).
 
 The customer asked how an enterprise governs non-human identities, and how intent-based access control applies to AI agents. This act is that story. It is not a demonstration of stolen-user impersonation.
 
@@ -75,4 +75,4 @@ Do not merge this branch to `main` until `setup/health-check.sh` and `setup/07-v
 
 ## Not in this lab
 
-Kata Containers can reboot or add nodes. The GPU worker is the inference node, so the lab does not set `runtimeClassName: kata`. OpenShell is out of scope. NeMo Guardrails would sit on the shared inference path or require a DataScienceCluster change, so it is not installed here.
+Kata Containers can reboot or add nodes. The GPU worker is the inference node, so the lab does not set `runtimeClassName: kata`. OpenShell is out of scope. NeMo Guardrails is not part of this overlay; run `setup/12-nemo-guardrails.sh` for the PII act.

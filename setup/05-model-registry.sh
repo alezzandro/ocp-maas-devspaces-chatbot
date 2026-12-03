@@ -12,8 +12,9 @@ echo "Phase 5: Model Registry"
 echo "========================================="
 
 echo "1. Verifying Model Registry namespace exists..."
-oc get namespace rhoai-model-registries &>/dev/null || \
-  oc create namespace rhoai-model-registries
+# apply is idempotent. `oc get || oc create` races the operator and also
+# treats a transient API/DNS error as "namespace missing".
+oc create namespace rhoai-model-registries --dry-run=client -o yaml | oc apply -f -
 
 echo "2. Verifying Model Registry operator is running..."
 oc wait deployment model-registry-operator-controller-manager \

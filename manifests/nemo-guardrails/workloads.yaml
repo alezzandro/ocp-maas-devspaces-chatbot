@@ -1,0 +1,72 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: guarded-chat
+  namespace: nemo-guardrails
+  labels:
+    app: guarded-chat
+    app.kubernetes.io/part-of: nemo-guardrails-lab
+spec:
+  selector:
+    app: guarded-chat
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: guarded-chat
+  namespace: nemo-guardrails
+  labels:
+    app: guarded-chat
+    app.kubernetes.io/part-of: nemo-guardrails-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: guarded-chat
+  template:
+    metadata:
+      labels:
+        app: guarded-chat
+        app.kubernetes.io/part-of: nemo-guardrails-lab
+    spec:
+      serviceAccountName: guarded-chat
+      containers:
+        - name: chat
+          image: __CHAT_IMAGE__
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: HOME
+              value: /tmp
+            - name: PORT
+              value: "8080"
+            - name: NEMO_URL
+              value: "__NEMO_URL__"
+            - name: NEMO_MODEL
+              value: qwen3-8b-fp8
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault

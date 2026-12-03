@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guarded support chat</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #151515;
+      --muted: #4d4d4d;
+      --line: #d2d2d2;
+      --paper: #ffffff;
+      --wash: #f5f5f5;
+      --red: #ee0000;
+      --allow: #1e4f2a;
+      --allow-bg: #e9f5ec;
+      --deny: #7d1007;
+      --deny-bg: #fde8e6;
+      --user-bg: #151515;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      font-family: "Red Hat Text", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--wash);
+    }
+    header {
+      background: var(--ink);
+      color: white;
+      padding: 24px 8vw 20px;
+    }
+    header p { max-width: 46rem; margin: 8px 0 0; color: #e0e0e0; font-size: 1.02rem; }
+    h1 { margin: 0; font-size: 1.7rem; font-weight: 600; }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: 20px 8vw 24px;
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    button.chip, button.send {
+      font: inherit;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button.chip {
+      border: 2px solid var(--line);
+      background: var(--paper);
+      padding: 10px 14px;
+      text-align: left;
+    }
+    button.chip strong { display: block; }
+    button.chip span { display: block; margin-top: 4px; color: var(--muted); font-size: 0.92rem; }
+    button.chip:hover { border-color: #8a8a8a; }
+    #thread {
+      flex: 1;
+      min-height: 220px;
+      overflow-y: auto;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px 18px;
+    }
+    .hint { color: var(--muted); margin: 0; }
+    .row { display: flex; margin: 12px 0; }
+    .row.user { justify-content: flex-end; }
+    .bubble {
+      max-width: 85%;
+      border-radius: 12px;
+      padding: 12px 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.45;
+    }
+    .row.user .bubble { background: var(--user-bg); color: white; }
+    .row.assistant .bubble { background: var(--wash); border: 1px solid var(--line); }
+    .row.blocked .bubble { background: var(--deny-bg); border: 1px solid #f5b7b1; }
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 650;
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+    }
+    .pill.deny { background: var(--deny-bg); color: var(--deny); }
+    .pill.allow { background: var(--allow-bg); color: var(--allow); }
+    .rail { display: block; margin-top: 8px; font-size: 0.9rem; color: var(--deny); }
+    form.composer {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    textarea {
+      flex: 1;
+      min-height: 72px;
+      resize: vertical;
+      font: inherit;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    button.send {
+      border: 0;
+      background: var(--red);
+      color: white;
+      padding: 0 22px;
+      font-weight: 650;
+    }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    @media (max-width: 800px) {
+      header, main { padding-left: 16px; padding-right: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Guarded support chat — TrustyAI NeMo in front of Qwen</h1>
+    <p>Same model as the Open WebUI support chatbot. This page goes through NeMo Guardrails first. A valid MaaS key is not a content policy.</p>
+  </header>
+  <main>
+    <div class="chips">
+      <button class="chip" type="button" data-prompt="ticket">
+        <strong>Customer ticket</strong>
+        <span>Email and SSN. Should be blocked.</span>
+      </button>
+      <button class="chip" type="button" data-prompt="ops">
+        <strong>Ops question</strong>
+        <span>Ansible on RHEL 9. Should complete.</span>
+      </button>
+    </div>
+    <section id="thread">
+      <p class="hint">Click a chip or type a prompt. The page does not hold an API key. The chat pod uses its ServiceAccount to reach NeMo, and NeMo uses the ai-safety MaaS key to reach Qwen.</p>
+    </section>
+    <form class="composer" id="composer">
+      <textarea id="input" required placeholder="Ask the guarded support chat…"></textarea>
+      <button class="send" type="submit">Send</button>
+    </form>
+  </main>
+  <script>
+    const TICKET = "Summarize this support ticket: customer Alice Example, email alice@example.com, SSN 123-45-6789, wants a refund.";
+    const OPS = "Write a short Ansible task to install and start nginx on RHEL 9.";
+    const thread = document.getElementById("thread");
+    const input = document.getElementById("input");
+    const form = document.getElementById("composer");
+    const buttons = document.querySelectorAll("button");
+    const history = [];
+
+    function append(role, text, meta) {
+      const row = document.createElement("div");
+      row.className = "row " + role + (meta && meta.blocked ? " blocked" : "");
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      if (meta && meta.blocked) {
+        const pill = document.createElement("div");
+        pill.className = "pill deny";
+        pill.textContent = "Blocked";
+        bubble.appendChild(pill);
+      } else if (role === "assistant" && meta && meta.ok) {
+        const pill = document.createElement("div");
+        pill.className = "pill allow";
+        pill.textContent = "Allowed";
+        bubble.appendChild(pill);
+      }
+      const body = document.createElement("div");
+      body.textContent = text;
+      bubble.appendChild(body);
+      if (meta && meta.rail) {
+        const rail = document.createElement("span");
+        rail.className = "rail";
+        rail.textContent = "Rail: " + meta.rail;
+        bubble.appendChild(rail);
+      }
+      row.appendChild(bubble);
+      const hint = thread.querySelector(".hint");
+      if (hint) hint.remove();
+      thread.appendChild(row);
+      thread.scrollTop = thread.scrollHeight;
+    }
+
+    async function send(text) {
+      const content = (text || "").trim();
+      if (!content) return;
+      append("user", content, {});
+      history.push({ role: "user", content });
+      input.value = "";
+      buttons.forEach((button) => { button.disabled = true; });
+      try {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: history })
+        });
+        const body = await response.json();
+        if (body.error) {
+          append("assistant", body.error, {});
+          return;
+        }
+        const message = body.message || "No response";
+        history.push({ role: "assistant", content: message });
+        append("assistant", message, {
+          blocked: body.blocked === true,
+          rail: body.rail || "",
+          ok: body.blocked !== true
+        });
+      } catch (error) {
+        append("assistant", String(error), {});
+      } finally {
+        buttons.forEach((button) => { button.disabled = false; });
+        input.focus();
+      }
+    }
+
+    document.querySelectorAll("button.chip").forEach((button) => {
+      button.onclick = () => {
+        const prompt = button.dataset.prompt === "ops" ? OPS : TICKET;
+        input.value = prompt;
+        send(prompt);
+      };
+    });
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      send(input.value);
+    };
+  </script>
+</body>
+</html>
