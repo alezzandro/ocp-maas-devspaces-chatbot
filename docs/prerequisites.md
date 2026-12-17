@@ -3,7 +3,7 @@
 ## Cluster Requirements
 
 - **OpenShift 4.22+** on AWS (IPI installation)
-- **OpenShift AI 3.5** (operator channel `stable-3.x`)
+- **OpenShift AI 3.6** (operator channel `stable-3.6`)
 - **cluster-admin** access via `oc` CLI (laptop) **or** apply the in-cluster bootstrapper once ([docs/bootstrapper.md](bootstrapper.md))
 - **Python 3.9+** (for the GPU provisioner tool; included in the bootstrapper image)
 - Standard CLI tools: `curl`, `openssl`, `git`, `base64` (included in the bootstrapper image)

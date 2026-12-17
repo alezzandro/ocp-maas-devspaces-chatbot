@@ -29,7 +29,11 @@ data:
     read_only = true
     toolsets = ["core", "config"]
 ---
-apiVersion: mcp.x-k8s.io/v1alpha1
+# OpenShift AI 3.6: mcp.x-k8s.io/v1beta1 is the storage version.
+# Do not set spec.gateway (MCP gateway is TP; Playground talks ClusterIP).
+# Restricted ingress is the 3.6 default — allow OGX, gen-ai-ui, lifecycle
+# operator, and ingress (Route fallback only).
+apiVersion: mcp.x-k8s.io/v1beta1
 kind: MCPServer
 metadata:
   name: openshift-mcp-server
@@ -41,9 +45,10 @@ spec:
   source:
     type: ContainerImage
     containerImage:
-      ref: registry.redhat.io/openshift-mcp-beta/openshift-mcp-server-rhel9:0.2
+      ref: registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9:1.1
   config:
     port: 8080
+    path: /mcp
     arguments:
       - --config
       - /etc/mcp-config/config.toml
@@ -54,6 +59,17 @@ spec:
           type: ConfigMap
           configMap:
             name: openshift-mcp-server-config
+  network:
+    ingressFrom:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: models-as-a-service
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: redhat-ods-applications
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: openshift-ingress
   runtime:
     security:
       serviceAccountName: mcp-viewer

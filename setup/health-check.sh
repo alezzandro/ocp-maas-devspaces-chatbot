@@ -5,6 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 
 source "${SCRIPT_DIR}/ensure-authenticated.sh"
+source "${SCRIPT_DIR}/mcp-catalog.sh"
 
 LLM_NAME="qwen3-8b-fp8"
 
@@ -224,19 +225,27 @@ else
   check_fail "OGX PostgreSQL not Running (rh distro needs POSTGRES_*; --fix applies postgres.yaml)"
 fi
 MCP_READY=$(oc get mcpserver openshift-mcp-server -n models-as-a-service \
-  -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || echo "Unknown")
+  -o jsonpath='{.status.conditions[?(@.type=="Available")].status}' 2>/dev/null || echo "")
+if [[ -z "${MCP_READY}" ]]; then
+  MCP_READY=$(oc get mcpserver openshift-mcp-server -n models-as-a-service \
+    -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || echo "Unknown")
+fi
 if [[ "${MCP_READY}" == "True" ]]; then
   check_pass "OpenShift MCP Server: Ready"
 else
   check_warn "OpenShift MCP Server: ${MCP_READY}"
 fi
-if oc get configmap gen-ai-aa-mcp-servers -n redhat-ods-applications &>/dev/null; then
-  check_pass "MCP catalog ConfigMap gen-ai-aa-mcp-servers present"
+RHOAI_VER=$(oc get csv -n redhat-ods-operator -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.spec.version}{"\n"}{end}' 2>/dev/null \
+  | awk -F'\t' '$1 ~ /^rhods-operator\./ {print $2; exit}')
+RHOAI_MINOR=$(echo "${RHOAI_VER:-0}" | awk -F. '{print $2+0}')
+if [[ -n "${RHOAI_VER}" ]]; then
+  check_pass "OpenShift AI CSV: ${RHOAI_VER}"
 else
-  check_warn "MCP catalog ConfigMap missing (Playground MCP list empty); --fix applies it"
+  check_warn "OpenShift AI CSV version unknown"
 fi
 OGX_POD=$(oc get pod -n models-as-a-service -l app=ogx --field-selector=status.phase=Running \
   -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || echo "")
+MCP_SSRF="unknown"
 if [[ -n "${OGX_POD}" ]]; then
   OGX_MODELS=$(oc exec -n models-as-a-service "${OGX_POD}" -- \
     curl -sS -m 8 http://127.0.0.1:8321/v1/models 2>/dev/null || echo "")
@@ -250,8 +259,41 @@ if [[ -n "${OGX_POD}" ]]; then
   else
     check_fail "OGX /v1/models missing granite-embedding-125m-english (Playground CreateVectorStore popup)"
   fi
+  MCP_SSRF="$(ogx_clusterip_mcp_status)"
 else
   check_fail "No Running OGX pod to query /v1/models"
+fi
+if [[ "${MCP_SSRF}" == "allowed" ]]; then
+  check_pass "RHOAI-3.5-playground-mcp-ssrf: OGX allows ClusterIP MCP on ${RHOAI_VER:-unknown}"
+elif [[ "${MCP_SSRF}" == "blocked" ]]; then
+  if [[ "${RHOAI_MINOR}" -ge 6 ]]; then
+    check_warn "RHOAI-3.5-playground-mcp-ssrf still present on OpenShift AI ${RHOAI_VER} (OGX still blocks ClusterIP MCP)"
+  else
+    check_pass "RHOAI-3.5-playground-mcp-ssrf: OGX still blocks ClusterIP MCP (retest on 3.6)"
+  fi
+else
+  check_warn "Could not probe OGX validate_url_not_private for ClusterIP MCP"
+fi
+if oc get configmap gen-ai-aa-mcp-servers -n redhat-ods-applications &>/dev/null; then
+  MCP_CATALOG_URL=$(oc get configmap gen-ai-aa-mcp-servers -n redhat-ods-applications \
+    -o jsonpath='{.data.OpenShift-MCP-Server}' 2>/dev/null || echo "")
+  if [[ "${MCP_SSRF}" == "allowed" ]]; then
+    if [[ "${MCP_CATALOG_URL}" == *"svc.cluster.local"* ]]; then
+      check_pass "MCP catalog uses ClusterIP (no public Route)"
+    elif [[ "${MCP_CATALOG_URL}" == *"openshift-mcp.${CLUSTER_DOMAIN}"* ]]; then
+      check_warn "MCP catalog still uses the 3.5 Route workaround; ClusterIP is allowed — --fix restores ClusterIP"
+    else
+      check_warn "MCP catalog ConfigMap present but OpenShift MCP URL unexpected"
+    fi
+  elif [[ "${MCP_CATALOG_URL}" == *"openshift-mcp.${CLUSTER_DOMAIN}"* ]]; then
+    check_pass "MCP catalog uses OpenShift MCP Route (OGX SSRF-safe)"
+  elif [[ "${MCP_CATALOG_URL}" == *"svc.cluster.local"* ]]; then
+    check_fail "MCP catalog still uses ClusterIP (OGX SSRF blocks private IPs); --fix re-applies the Route URL"
+  else
+    check_warn "MCP catalog ConfigMap present but OpenShift MCP URL unexpected"
+  fi
+else
+  check_warn "MCP catalog ConfigMap missing (Playground MCP list empty); --fix applies it"
 fi
 echo ""
 
@@ -335,8 +377,8 @@ else
 fi
 echo ""
 
-# ─── 11. OpenShift AI 3.5 dashboard / control plane (warn only) ─────────────────
-echo "11. OpenShift AI 3.5 dashboard features"
+# ─── 11. OpenShift AI dashboard / control plane (warn only) ─────────────────
+echo "11. OpenShift AI dashboard features"
 dash_flag() {
   oc get odhdashboardconfig odh-dashboard-config -n redhat-ods-applications \
     -o jsonpath="{.spec.dashboardConfig.${1}}" 2>/dev/null || echo ""
@@ -803,6 +845,7 @@ print(p.read_text().replace('INFERENCE_MODEL_PLACEHOLDER', sys.argv[2]))
 " "${REPO_ROOT}/manifests/playground/ogx-server.yaml" "${LLM_NAME}" | oc apply -f - 2>/dev/null || true
   fi
   oc apply -f "${REPO_ROOT}/manifests/playground/openshift-mcp-server.yaml" 2>/dev/null || true
+  reconcile_playground_mcp "${REPO_ROOT}" 2>/dev/null || true
 
   # Fix 11: MaaS HTTP 503 — Envoy Kuadrant WASM fail-closed after a raced
   # gateway / kuadrant-operator restart. vLLM can be healthy while every

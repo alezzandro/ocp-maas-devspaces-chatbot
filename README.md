@@ -1,6 +1,6 @@
 # OpenShift AI MaaS + Dev Spaces + Chatbot Demo
 
-Enterprise AI governance demo showcasing Red Hat OpenShift AI 3.5 Models-as-a-Service (MaaS) with three consumers of the same Qwen3-8B-FP8-dynamic model:
+Enterprise AI governance demo showcasing Red Hat OpenShift AI 3.6 Models-as-a-Service (MaaS) with three consumers of the same Qwen3-8B-FP8-dynamic model:
 
 1. **OpenShift Dev Spaces** -- AI-assisted Ansible playbook writing via the Continue extension
 2. **Open WebUI** -- Chatbot interface for operations teams
@@ -12,12 +12,12 @@ Dev Spaces and Open WebUI use **independent subscriptions and API keys** for sep
 
 | Feature | Product | Description |
 |---|---|---|
-| Model Catalog | OpenShift AI 3.5 | Curated library of Red Hat AI validated models with performance benchmarks |
-| Model Registry | OpenShift AI 3.5 | Version control and governance metadata for deployed models |
-| Models-as-a-Service | OpenShift AI 3.5 | Subscription-based access control, API keys, token limits, rate limiting |
+| Model Catalog | OpenShift AI 3.6 | Curated library of Red Hat AI validated models with performance benchmarks |
+| Model Registry | OpenShift AI 3.6 | Version control and governance metadata for deployed models |
+| Models-as-a-Service | OpenShift AI 3.6 | Subscription-based access control, API keys, token limits, rate limiting |
 | AI Coding Assistant | Dev Spaces + Continue | Cloud IDE with pre-configured LLM for Ansible development |
 | Chatbot Interface | Open WebUI | Self-hosted chat UI connected to the governed model endpoint |
-| Gen AI Playground | OpenShift AI 3.5 OGX | Prompt testing with Granite embeddings + optional OpenShift MCP |
+| Gen AI Playground | OpenShift AI 3.6 OGX | Prompt testing with Granite embeddings + optional OpenShift MCP |
 | GPU Model Serving | KServe + vLLM | Production-grade inference on NVIDIA L4 GPU |
 | NeMo Guardrails (optional) | OpenShift AI 3.5 TrustyAI | PII/content policy in front of the same MaaS model |
 
@@ -50,7 +50,7 @@ Or **Import YAML** [`manifests/bootstrapper/kickoff.yaml`](manifests/bootstrappe
 ## Prerequisites
 
 - OpenShift 4.22+ on AWS with cluster-admin access
-- OpenShift AI 3.5 (channel `stable-3.x`)
+- OpenShift AI 3.6 (channel `stable-3.6`)
 - `oc` CLI authenticated **or** in-cluster bootstrapper (Web Terminal Operator from the Red Hat catalog)
 - Python 3.9+ (for GPU provisioner; included in the bootstrapper image)
 - `curl`, `jq`, `openssl` on PATH (included in the bootstrapper image)
@@ -61,7 +61,7 @@ See [docs/prerequisites.md](docs/prerequisites.md). In-cluster kickoff: [docs/bo
 
 ![Architecture Diagram](images/Gemini_Generated_Architecture.png)
 
-See [docs/architecture.md](docs/architecture.md) for the 3.5 request path, OGX Playground, in-cluster bootstrapper, and validated operational notes (AuthPolicy, Usage ref name, Continue ConfigMaps, Open WebUI legacy function calling).
+See [docs/architecture.md](docs/architecture.md) for the 3.6 request path, OGX Playground, in-cluster bootstrapper, and validated operational notes. Playground MCP still needs an apps Route on 3.6.0 OGX (`RHOAI-3.5-playground-mcp-ssrf`); ClusterIP is used if a later OGX image allows it.
 
 ## Demo Overview
 
@@ -75,7 +75,7 @@ See [docs/architecture.md](docs/architecture.md) for the 3.5 request path, OGX P
 | 1 | `01-install-operators.sh` | 5-10 min | All operator subscriptions |
 | 2 | `02-platform-config.sh` | 5-10 min | Kuadrant, Gateway, Monitoring |
 | 3 | `03-maas-platform.sh` | 5 min | PostgreSQL, DB secret, TLS |
-| 4 | `04-rhoai-config.sh` | 5-10 min | DSC (OGX), 3.5 dashboard flags, HardwareProfile |
+| 4 | `04-rhoai-config.sh` | 5-10 min | DSC v3 (OGX, AI Hub, MCP lifecycle), dashboard flags, HardwareProfile |
 | 5 | `05-model-registry.sh` | 5 min | MySQL, ModelRegistry, register model |
 | 6 | `06-deploy-model.sh` | 5-15 min | LLMInferenceService, MaaSModelRef, OGX Playground |
 | 7 | `07-verify-maas.sh` | 2 min | End-to-end verification |
@@ -121,7 +121,7 @@ bash setup/12-uninstall-nemo-guardrails.sh
 | Doc | Contents |
 |---|---|
 | [docs/prerequisites.md](docs/prerequisites.md) | Cluster, AWS, network, storage, laptop vs in-cluster |
-| [docs/architecture.md](docs/architecture.md) | Request path, MaaS identity, OGX Playground, 3.5 notes |
+| [docs/architecture.md](docs/architecture.md) | Request path, MaaS identity, OGX Playground, 3.5 notes, `RHOAI-3.5-playground-mcp-ssrf` |
 | [docs/bootstrapper.md](docs/bootstrapper.md) | In-cluster kickoff, Web Terminal, `DEMO_RETRY`, image rebuild |
 | [docs/demo-guide.md](docs/demo-guide.md) | Presenter script, talking points, overnight recovery |
 | [docs/nemo-guardrails.md](docs/nemo-guardrails.md) | Optional TrustyAI NeMo Guardrails PII act |

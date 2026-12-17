@@ -44,7 +44,7 @@ PROG="$(oc get gateway maas-default-gateway -n openshift-ingress \
 check "maas-default-gateway Programmed" "$PROG"
 URL="$(oc get configmap gen-ai-aa-mcp-servers -n redhat-ods-applications \
   -o jsonpath='{.data.OpenShift-MCP-Server}' 2>/dev/null || echo missing)"
-check "playground MCP URL is still the ClusterIP" "$([[ "$URL" == *"openshift-mcp-server.models-as-a-service.svc.cluster.local"* ]] && echo true || echo false)"
+check "playground MCP URL is still OpenShift MCP (not the agent gateway)" "$([[ "$URL" == *"openshift-mcp"* && "$URL" != *"agent-mcp."* ]] && echo true || echo false)"
 if oc get catalogsource kuadrant-operator-catalog -n kuadrant-system >/dev/null 2>&1; then
   check "no community Kuadrant catalog" "false"
 else

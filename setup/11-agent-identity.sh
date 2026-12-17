@@ -72,8 +72,13 @@ assert_maas() {
     echo "ERROR: MaaS gateway check failed (Enforced=${enf} Programmed=${prog})."
     return 1
   fi
-  if [[ "$url" != *"openshift-mcp-server.models-as-a-service.svc.cluster.local"* ]]; then
-    echo "ERROR: playground MCP URL is no longer the ClusterIP."
+  if [[ "$url" == *"agent-mcp."* ]]; then
+    echo "ERROR: playground MCP URL was pointed at the agent gateway."
+    echo "$url"
+    return 1
+  fi
+  if [[ "$url" != *"openshift-mcp"* ]]; then
+    echo "ERROR: playground MCP URL is no longer the OpenShift MCP server."
     echo "$url"
     return 1
   fi

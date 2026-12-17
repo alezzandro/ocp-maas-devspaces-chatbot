@@ -62,9 +62,17 @@ check "GPU node Ready" "$([ "$GPU_NODE" -ge 1 ] && echo true || echo false)"
 
 echo ""
 echo "3. MaaS Gateway routing..."
+MODELREF_RUNTIME=$(oc get maasmodelref "${MAAS_REF_NAME}" -n models-as-a-service \
+  -o jsonpath='{.status.conditions[?(@.type=="RuntimeReady")].status}' 2>/dev/null || echo "Unknown")
 MODELREF_PHASE=$(oc get maasmodelref "${MAAS_REF_NAME}" -n models-as-a-service \
   -o jsonpath='{.status.phase}' 2>/dev/null || echo "Unknown")
-check "MaaSModelRef ${MAAS_REF_NAME} Ready" "$([ "$MODELREF_PHASE" == "Ready" ] && echo true || echo false)"
+# 3.6 stays Pending until a subscription/auth pairing exists (phase 8).
+check "MaaSModelRef ${MAAS_REF_NAME} runtime healthy" "$([ "$MODELREF_RUNTIME" == "True" ] && echo true || echo false)"
+if [[ "${MODELREF_PHASE}" == "Ready" ]]; then
+  check "MaaSModelRef ${MAAS_REF_NAME} Ready" "true"
+else
+  echo "  [NOTE] MaaSModelRef phase=${MODELREF_PHASE} until phase 8 governance pairing"
+fi
 if oc get maasmodelref qwen3-8b -n models-as-a-service &>/dev/null; then
   check "No leftover MaaSModelRef/qwen3-8b" "false"
 else
@@ -110,7 +118,7 @@ else
 fi
 
 echo ""
-echo "7. OpenShift AI 3.5 dashboard / control plane..."
+echo "7. OpenShift AI 3.6 dashboard / control plane..."
 GENAI=$(oc get odhdashboardconfig odh-dashboard-config -n redhat-ods-applications \
   -o jsonpath='{.spec.dashboardConfig.genAiStudio}' 2>/dev/null || echo "")
 MCP=$(oc get odhdashboardconfig odh-dashboard-config -n redhat-ods-applications \
@@ -148,8 +156,28 @@ check "OGXServer Ready" "$([[ "${OGX_SRV}" == "Ready" || "${OGX_SRV}" == "True" 
 PG_OK=$(oc get pod -n models-as-a-service -l app=ogx-postgres --no-headers 2>/dev/null | awk '$2=="1/1" && $3=="Running" {c++} END {print c+0}')
 check "OGX PostgreSQL Running" "$([[ "${PG_OK}" -ge 1 ]] && echo true || echo false)"
 MCP_OK=$(oc get mcpserver openshift-mcp-server -n models-as-a-service \
-  -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || echo "Unknown")
+  -o jsonpath='{.status.conditions[?(@.type=="Available")].status}' 2>/dev/null || echo "")
+if [[ -z "${MCP_OK}" ]]; then
+  MCP_OK=$(oc get mcpserver openshift-mcp-server -n models-as-a-service \
+    -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || echo "Unknown")
+fi
 check "OpenShift MCP Server Ready" "$([ "${MCP_OK}" == "True" ] && echo true || echo false)"
+source "${SCRIPT_DIR}/mcp-catalog.sh"
+MCP_SSRF="$(ogx_clusterip_mcp_status)"
+MCP_CATALOG=$(oc get configmap gen-ai-aa-mcp-servers -n redhat-ods-applications \
+  -o jsonpath='{.data.OpenShift-MCP-Server}' 2>/dev/null || echo "")
+MCP_ROUTE=$(oc get route openshift-mcp -n models-as-a-service -o jsonpath='{.spec.host}' 2>/dev/null || echo "")
+if [[ "${MCP_SSRF}" == "allowed" ]]; then
+  check "OGX allows ClusterIP MCP (no public Route needed)" "true"
+  check "Playground MCP catalog uses ClusterIP" "$([[ "${MCP_CATALOG}" == *"svc.cluster.local"* ]] && echo true || echo false)"
+  check "OpenShift MCP Route absent" "$([[ -z "${MCP_ROUTE}" ]] && echo true || echo false)"
+elif [[ "${MCP_SSRF}" == "blocked" ]]; then
+  check "OGX still blocks ClusterIP MCP (Route workaround)" "true"
+  check "OpenShift MCP Route exists" "$([[ "${MCP_ROUTE}" == "openshift-mcp.${CLUSTER_DOMAIN}" ]] && echo true || echo false)"
+  check "Playground MCP catalog uses Route (not ClusterIP)" "$([[ "${MCP_CATALOG}" == *"openshift-mcp.${CLUSTER_DOMAIN}"* && "${MCP_CATALOG}" != *"svc.cluster.local"* ]] && echo true || echo false)"
+else
+  check "OGX SSRF probe for ClusterIP MCP" "unknown"
+fi
 
 OGX_POD=$(oc get pod -n models-as-a-service -l app=ogx --field-selector=status.phase=Running \
   -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || echo "")

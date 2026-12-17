@@ -6,6 +6,7 @@ REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 MANIFESTS_DIR="${REPO_ROOT}/manifests"
 
 source "${SCRIPT_DIR}/ensure-authenticated.sh"
+source "${SCRIPT_DIR}/mcp-catalog.sh"
 
 echo "========================================="
 echo "Phase 4: RHOAI Configuration"
@@ -37,13 +38,11 @@ else
   echo "   WARNING: DSC apply failed (unknown fields on this CRD?). Patching known components."
 fi
 
-# Prefer OpenShift AI 3.5 names; fall back so a slightly older CRD still gets operators.
+# OpenShift AI 3.6 DSC v3 names; keep 3.5 fallbacks if the CRD is older.
 if dsc_has_component ogx; then
   ensure_dsc_component ogx Managed
 elif dsc_has_component ogxoperator; then
   ensure_dsc_component ogxoperator Managed
-elif dsc_has_component llamastackoperator; then
-  ensure_dsc_component llamastackoperator Managed
 fi
 
 if dsc_has_component aipipelines; then
@@ -56,9 +55,11 @@ ensure_dsc_component trustyai Managed
 ensure_dsc_component mlflowoperator Managed
 ensure_dsc_component kueue Removed
 ensure_dsc_component ray Removed
-ensure_dsc_component trainingoperator Removed
-if dsc_has_component llamastackoperator && dsc_has_component ogx; then
-  ensure_dsc_component llamastackoperator Removed
+ensure_dsc_component mcplifecycleoperator Managed
+if dsc_has_component aiHub; then
+  echo "   DSC component aiHub: Managed (instancesNamespace from manifest)"
+elif dsc_has_component modelregistry; then
+  ensure_dsc_component modelregistry Managed
 fi
 
 echo "2. Applying DSCInitialization..."
@@ -82,12 +83,13 @@ while true; do
   ELAPSED=$((ELAPSED + INTERVAL))
 done
 
-echo "4. Enabling RHOAI dashboard features (OpenShift AI 3.5 flags)..."
+echo "4. Enabling RHOAI dashboard features (OpenShift AI 3.6 flags)..."
 # Do not set spec.dashboardConfig.maasAuthPolicies — the CRD CEL rule
 # rejects adding that deprecated key if it was not already present:
 #   DEPRECATED: spec.dashboardConfig.maasAuthPolicies must be removed or left unchanged.
 # Skip llmdTemplates on this 1-GPU three-demo (no llm-d booth beat).
-# Flag names: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/managing_resources/customizing-the-dashboard
+# Do not add spec.dashboardConfig.externalModels — 3.6 CEL freezes that key
+# (cannot add or change). https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference
 oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications \
   --type merge -p '{
     "spec": {
@@ -107,7 +109,6 @@ oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications \
         "agentsCatalog": true,
         "agentOps": true,
         "agentConfigManagement": true,
-        "externalModels": true,
         "autorag": true,
         "guardrails": true,
         "genAiTracing": true,
@@ -127,6 +128,7 @@ echo "   Dashboard: Gen AI Studio, MCP catalog/registry, agents, AutoRAG, guardr
 echo "   tracing, AutoML, Eval Hub, tool calling, external models."
 
 echo "5. Creating MCP servers ConfigMap for Gen AI Playground..."
+# ClusterIP first. Phase 6 reconciles to a Route only if OGX still SSRF-blocks.
 oc apply -f "${MANIFESTS_DIR}/rhoai-config/mcp-servers-configmap.yaml"
 
 echo "6. Creating HardwareProfile for L4 GPU..."
@@ -233,8 +235,10 @@ wait_dsc_ready_substring "OGX" "ogx" 180
 wait_dsc_ready_substring "AI Pipelines" "pipeline" 180
 wait_dsc_ready_substring "TrustyAI" "trusty" 180
 wait_dsc_ready_substring "MLflow" "mlflow" 180
+wait_dsc_ready_substring "AI Hub" "aihub" 180
+wait_dsc_ready_substring "MCP lifecycle" "mcplifecycle" 180
 
 echo ""
-echo "Phase 4 complete: RHOAI configured with MaaS, Model Registry, Model Catalog,"
-echo "and OpenShift AI 3.5 dashboard / control-plane features (no extra GPU jobs)."
+echo "Phase 4 complete: RHOAI 3.6 configured with MaaS, AI Hub, Model Catalog,"
+echo "OGX, and MCP lifecycle (no extra GPU jobs)."
 echo "========================================="

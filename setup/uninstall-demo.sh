@@ -31,6 +31,7 @@ echo "4. Removing Gen AI Playground (OGX + postgres + MCP)..."
 oc delete ogxserver ogx-genai-playground -n models-as-a-service --ignore-not-found 2>/dev/null || true
 oc delete -f "${REPO_ROOT}/manifests/playground/ogx-server.yaml" --ignore-not-found 2>/dev/null || true
 oc delete -f "${REPO_ROOT}/manifests/playground/ogx-configmap.yaml" --ignore-not-found 2>/dev/null || true
+oc delete route openshift-mcp -n models-as-a-service --ignore-not-found 2>/dev/null || true
 oc delete -f "${REPO_ROOT}/manifests/playground/openshift-mcp-server.yaml" --ignore-not-found 2>/dev/null || true
 oc delete -f "${REPO_ROOT}/manifests/playground/postgres.yaml" --ignore-not-found 2>/dev/null || true
 oc delete secret ogx-postgres-credentials -n models-as-a-service --ignore-not-found 2>/dev/null || true

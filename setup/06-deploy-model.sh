@@ -8,6 +8,7 @@ LLM_NAME="qwen3-8b-fp8"
 MAAS_REF_NAME="qwen3-8b-fp8"
 
 source "${SCRIPT_DIR}/ensure-authenticated.sh"
+source "${SCRIPT_DIR}/mcp-catalog.sh"
 
 echo "========================================="
 echo "Phase 6: Deploy Model"
@@ -199,10 +200,17 @@ done
 
 echo "9. Deploying OpenShift MCP Server..."
 oc apply -f "${MANIFESTS_DIR}/playground/openshift-mcp-server.yaml"
-oc wait mcpserver openshift-mcp-server -n models-as-a-service \
-  --for=jsonpath='{.status.conditions[?(@.type=="Ready")].status}'=True --timeout=90s 2>/dev/null || \
+oc wait mcpserver.v1beta1.mcp.x-k8s.io openshift-mcp-server -n models-as-a-service \
+  --for=jsonpath='{.status.conditions[?(@.type=="Available")].status}'=True --timeout=180s 2>/dev/null || \
+  oc wait mcpserver openshift-mcp-server -n models-as-a-service \
+    --for=jsonpath='{.status.conditions[?(@.type=="Ready")].status}'=True --timeout=30s 2>/dev/null || \
   echo "   WARNING: MCP Server not ready yet."
 echo "   OpenShift MCP Server: $(oc get mcpserver openshift-mcp-server -n models-as-a-service -o jsonpath='{.status.address.url}' 2>/dev/null || echo 'pending')"
+reconcile_playground_mcp "${REPO_ROOT}"
+MCP_CATALOG_URL=$(oc get cm gen-ai-aa-mcp-servers -n redhat-ods-applications \
+  -o jsonpath='{.data.OpenShift-MCP-Server}' 2>/dev/null \
+  | python3 -c 'import sys,json; print(json.load(sys.stdin).get("url",""))' 2>/dev/null || echo unknown)
+echo "   Playground MCP catalog: ${MCP_CATALOG_URL}"
 
 echo ""
 echo "Phase 6 complete: Model deployed and exposed via MaaS."

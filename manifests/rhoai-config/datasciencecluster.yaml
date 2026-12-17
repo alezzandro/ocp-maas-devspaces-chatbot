@@ -1,19 +1,22 @@
-apiVersion: datasciencecluster.opendatahub.io/v2
+apiVersion: datasciencecluster.opendatahub.io/v3
 kind: DataScienceCluster
 metadata:
   name: default-dsc
 spec:
   components:
     dashboard:
-      managementState: Managed
+      standard:
+        managementState: Managed
+      maasPortal:
+        managementState: Managed
     kserve:
       managementState: Managed
     aigateway:
       managementState: Managed
       modelsAsAService:
         managementState: Managed
-    # OpenShift AI 3.5 control plane for Gen AI Studio / Playground.
-    # Ray / Kueue / Training stay Removed so they do not steal the GPU.
+    # OpenShift AI 3.6: AI Hub is Model Registry; MCP lifecycle is GA.
+    # Ray / Kueue stay Removed so they do not steal the GPU.
     aipipelines:
       managementState: Managed
     ogx:
@@ -24,15 +27,12 @@ spec:
       managementState: Managed
     kueue:
       managementState: Removed
-    # Deprecated in 3.5 — Playground uses OGX.
-    llamastackoperator:
-      managementState: Removed
-    modelregistry:
-      managementState: Managed
-      registriesNamespace: rhoai-model-registries
     ray:
       managementState: Removed
-    trainingoperator:
-      managementState: Removed
     workbenches:
+      managementState: Managed
+    aiHub:
+      managementState: Managed
+      instancesNamespace: rhoai-model-registries
+    mcplifecycleoperator:
       managementState: Managed

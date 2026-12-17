@@ -16,7 +16,7 @@ metadata:
   name: rhods-operator
   namespace: redhat-ods-operator
 spec:
-  channel: stable-3.x
+  channel: stable-3.6
   installPlanApproval: Automatic
   name: rhods-operator
   source: redhat-operators

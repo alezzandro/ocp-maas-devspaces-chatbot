@@ -1,3 +1,5 @@
+# Prefer ClusterIP. setup/mcp-catalog.sh applies a Route URL only if OGX
+# still rejects private MCP endpoints (RHOAI-3.5-playground-mcp-ssrf).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -7,6 +9,7 @@ data:
   OpenShift-MCP-Server: |
     {
       "url": "http://openshift-mcp-server.models-as-a-service.svc.cluster.local:8080/mcp",
+      "type": "streamable-http",
       "description": "Red Hat OpenShift MCP server for cluster management and troubleshooting. Provides read-only access to cluster resources, configurations, and status through AI-powered natural language interaction."
     }
   Fetch: |

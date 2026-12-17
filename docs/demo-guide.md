@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-This demo showcases Red Hat OpenShift AI 3.5 Models-as-a-Service (MaaS) as an enterprise AI governance platform. A single LLM (Qwen3-8B) is deployed from the Red Hat AI model catalog through the model registry, then exposed via MaaS with independent subscriptions for two consumers: developers using AI coding assistance in OpenShift Dev Spaces, and an operations team using a chatbot interface (Open WebUI). Each consumer has separate API keys with independent token tracking -- demonstrating enterprise-grade cost attribution and access governance.
+This demo showcases Red Hat OpenShift AI 3.6 Models-as-a-Service (MaaS) as an enterprise AI governance platform. A single LLM (Qwen3-8B) is deployed from the Red Hat AI model catalog through the model registry, then exposed via MaaS with independent subscriptions for two consumers: developers using AI coding assistance in OpenShift Dev Spaces, and an operations team using a chatbot interface (Open WebUI). Each consumer has separate API keys with independent token tracking -- demonstrating enterprise-grade cost attribution and access governance.
 
 ## Architecture Overview
 
@@ -152,6 +152,7 @@ Before starting the live demo:
 - Show the streaming response
 - Point out response quality and speed
 - Optional MCP: "How many pods are running in models-as-a-service?"
+- **MCP URL:** On OpenShift AI **3.6.0** OGX still rejects ClusterIP (`RHOAI-3.5-playground-mcp-ssrf`). Catalog uses Route `https://openshift-mcp.<apps-domain>/mcp`. Do not present that Route as the production in-cluster pattern.
 
 **Talking points:**
 

@@ -4,7 +4,7 @@ Run this demo’s `setup/full-setup.sh` **on the OpenShift cluster** so the lapt
 
 Image: [`quay.io/aarrichi/rh-demo-bootstrapper:ubi9-1`](https://quay.io/repository/aarrichi/rh-demo-bootstrapper) (UBI9; sources in [`apps/demo-bootstrapper/`](../apps/demo-bootstrapper/)).
 
-This demo targets **OpenShift AI 3.5** (`stable-3.x`) with Qwen3-8B-FP8 (1 GPU). After clone, setup discovers KServe presets and MaaS CRs on the cluster. See [architecture.md](architecture.md#validated-on-openshift-ai-350).
+This demo targets **OpenShift AI 3.6** (`stable-3.6`) with Qwen3-8B-FP8 (1 GPU). After clone, setup discovers KServe presets and MaaS CRs on the cluster. See [architecture.md](architecture.md).
 
 Default `DEMO_GIT_REF` is **`rhoai-3.5`** (the 3.5 backport branch). After that branch is merged, set `DEMO_GIT_REF=main`. The branch must be pushed before in-cluster clone can succeed.
 

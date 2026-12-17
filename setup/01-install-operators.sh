@@ -57,11 +57,9 @@ wait_csv openshift-operators operators.coreos.com/cluster-observability-operator
 wait_csv openshift-operators operators.coreos.com/opentelemetry-product.openshift-operators="" "OpenTelemetry"
 wait_csv openshift-operators operators.coreos.com/tempo-product.openshift-operators="" "Tempo"
 
-echo "3. Installing MCP lifecycle operator (Developer Preview, for MCP Catalog)..."
-oc apply -f https://github.com/kubernetes-sigs/mcp-lifecycle-operator/releases/latest/download/install.yaml 2>/dev/null || \
-  echo "   WARNING: MCP lifecycle operator install failed. MCP Catalog deploy will be unavailable."
-oc wait deployment mcp-lifecycle-operator-controller-manager \
-  -n mcp-lifecycle-operator-system --for=condition=Available --timeout=120s 2>/dev/null || true
+echo "3. MCP lifecycle: OpenShift AI 3.6 provides mcplifecycleoperator (GA)."
+echo "   Skipping the kubernetes-sigs GitHub install. Phase 4 sets DSC mcplifecycleoperator=Managed."
+# https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-enabling_mcp_lifecycle_management
 
 echo "4. Creating GPU operand instances..."
 oc apply -f "${MANIFESTS_DIR}/operators/gpu/nfd-instance.yaml"

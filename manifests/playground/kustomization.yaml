@@ -9,3 +9,5 @@ resources:
   - ogx-configmap.yaml
   - ogx-server.yaml
   - openshift-mcp-server.yaml
+  # openshift-mcp-route.yaml is the 3.5 SSRF workaround only.
+  # setup/mcp-catalog.sh applies it if OGX still blocks ClusterIP.

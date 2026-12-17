@@ -1,0 +1,25 @@
+# REGRESSION RHOAI-3.5-playground-mcp-ssrf (open; retest on OpenShift AI 3.6).
+# Playground OGX SSRF-rejects ClusterIP MCP URLs (private RFC1918).
+# The apps hostname resolves to the public router ELB from inside OGX, so
+# validate_url_not_private passes. Demo-only: Route is unauthenticated.
+# Agent-identity still uses the ClusterIP. Delete this Route if 3.6 allows ClusterIP.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: openshift-mcp
+  namespace: models-as-a-service
+  labels:
+    app: mcp-server
+    mcp-server: openshift-mcp-server
+spec:
+  host: openshift-mcp.__CLUSTER_DOMAIN__
+  to:
+    kind: Service
+    name: openshift-mcp-server
+    weight: 100
+  port:
+    targetPort: mcp
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None

@@ -50,8 +50,8 @@ URL="$(oc get configmap gen-ai-aa-mcp-servers -n redhat-ods-applications \
   -o jsonpath='{.data.OpenShift-MCP-Server}' 2>/dev/null || echo missing)"
 echo "maas-gateway-auth Enforced=${ENF}"
 echo "maas-default-gateway Programmed=${PROG}"
-if [[ "$URL" == *"openshift-mcp-server.models-as-a-service.svc.cluster.local"* ]]; then
-  echo "playground MCP URL still the ClusterIP"
+if [[ "$URL" == *"openshift-mcp"* && "$URL" != *"agent-mcp."* ]]; then
+  echo "playground MCP URL still OpenShift MCP (not the agent gateway)"
 else
   echo "WARNING: playground MCP URL changed"
   echo "$URL"
