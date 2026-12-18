@@ -176,7 +176,7 @@ elif [[ "${MCP_SSRF}" == "blocked" ]]; then
   check "OpenShift MCP Route exists" "$([[ "${MCP_ROUTE}" == "openshift-mcp.${CLUSTER_DOMAIN}" ]] && echo true || echo false)"
   check "Playground MCP catalog uses Route (not ClusterIP)" "$([[ "${MCP_CATALOG}" == *"openshift-mcp.${CLUSTER_DOMAIN}"* && "${MCP_CATALOG}" != *"svc.cluster.local"* ]] && echo true || echo false)"
 else
-  check "OGX SSRF probe for ClusterIP MCP" "unknown"
+  check "OGX ClusterIP MCP probe (POST /v1/responses)" "unknown"
 fi
 
 OGX_POD=$(oc get pod -n models-as-a-service -l app=ogx --field-selector=status.phase=Running \
@@ -188,6 +188,13 @@ if [[ -n "${OGX_POD}" ]]; then
   HAS_GRANITE=$(echo "${OGX_MODELS}" | grep -q 'granite-embedding-125m-english' && echo true || echo false)
   check "OGX lists Qwen inference model" "${HAS_QWEN}"
   check "OGX lists granite-embedding-125m-english" "${HAS_GRANITE}"
+  OGX_PROBES="$(ogx_playground_demo_probes)"
+  probe_val() { echo "${OGX_PROBES}" | awk -F= -v k="$1" '$1==k {print $2; exit}'; }
+  check "OGX genai-bff-proxy short alias" "$(probe_val HAS_BFF_SHORT)"
+  check "Playground chat genai-bff-proxy/vllm-inference/qwen3-8b-fp8" "$(probe_val CHAT_BFF_SHORT)"
+  check "Playground chat publishers BFF alias" "$(probe_val CHAT_BFF_PUBLISHERS)"
+  check "Playground ClusterIP MCP lists tools (BFF-prefixed model)" "$(probe_val MCP_BFF)"
+  check "Playground CreateVectorStore" "$(probe_val VECTOR_STORE)"
 else
   check "OGX pod Running for /v1/models" "false"
 fi

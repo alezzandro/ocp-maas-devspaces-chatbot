@@ -1,5 +1,5 @@
 # Prefer ClusterIP. setup/mcp-catalog.sh applies a Route URL only if OGX
-# still rejects private MCP endpoints (RHOAI-3.5-playground-mcp-ssrf).
+# POST /v1/responses still rejects ClusterIP MCP (3.5 SSRF path).
 apiVersion: v1
 kind: ConfigMap
 metadata:

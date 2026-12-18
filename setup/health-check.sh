@@ -263,16 +263,22 @@ if [[ -n "${OGX_POD}" ]]; then
 else
   check_fail "No Running OGX pod to query /v1/models"
 fi
+MCP_ROUTE_HOST=$(oc get route openshift-mcp -n models-as-a-service -o jsonpath='{.spec.host}' 2>/dev/null || echo "")
 if [[ "${MCP_SSRF}" == "allowed" ]]; then
-  check_pass "RHOAI-3.5-playground-mcp-ssrf: OGX allows ClusterIP MCP on ${RHOAI_VER:-unknown}"
+  check_pass "OGX Responses lists ClusterIP MCP tools on ${RHOAI_VER:-unknown} (no public Route needed)"
+  if [[ -n "${MCP_ROUTE_HOST}" ]]; then
+    check_warn "Route openshift-mcp still exists; --fix deletes the unauthenticated public Route"
+  else
+    check_pass "OpenShift MCP Route absent (ClusterIP only)"
+  fi
 elif [[ "${MCP_SSRF}" == "blocked" ]]; then
   if [[ "${RHOAI_MINOR}" -ge 6 ]]; then
-    check_warn "RHOAI-3.5-playground-mcp-ssrf still present on OpenShift AI ${RHOAI_VER} (OGX still blocks ClusterIP MCP)"
+    check_warn "OGX still blocks ClusterIP MCP on OpenShift AI ${RHOAI_VER} (Route workaround)"
   else
-    check_pass "RHOAI-3.5-playground-mcp-ssrf: OGX still blocks ClusterIP MCP (retest on 3.6)"
+    check_pass "OGX still blocks ClusterIP MCP on ${RHOAI_VER:-3.5} (Route workaround; RHOAI-3.5-playground-mcp-ssrf)"
   fi
 else
-  check_warn "Could not probe OGX validate_url_not_private for ClusterIP MCP"
+  check_warn "Could not probe OGX POST /v1/responses for ClusterIP MCP"
 fi
 if oc get configmap gen-ai-aa-mcp-servers -n redhat-ods-applications &>/dev/null; then
   MCP_CATALOG_URL=$(oc get configmap gen-ai-aa-mcp-servers -n redhat-ods-applications \
@@ -294,6 +300,35 @@ if oc get configmap gen-ai-aa-mcp-servers -n redhat-ods-applications &>/dev/null
   fi
 else
   check_warn "MCP catalog ConfigMap missing (Playground MCP list empty); --fix applies it"
+fi
+if [[ -n "${OGX_POD}" ]]; then
+  OGX_PROBES="$(ogx_playground_demo_probes)"
+  probe_val() { echo "${OGX_PROBES}" | awk -F= -v k="$1" '$1==k {print $2; exit}'; }
+  if [[ "$(probe_val CHAT_BFF_SHORT)" == "ok" && "$(probe_val CHAT_BFF_PUBLISHERS)" == "ok" ]]; then
+    check_pass "Playground chat via genai-bff-proxy aliases (UI BFF prefix)"
+  else
+    check_fail "Playground chat 404 on genai-bff-proxy/vllm-inference/*; --fix re-applies ogx-configmap.yaml"
+  fi
+  if [[ "$(probe_val MCP_BFF)" == "ok" && "$(probe_val MCP_PODS_TOOL)" == "ok" ]]; then
+    check_pass "Playground MCP tools include pods (ClusterIP)"
+  elif [[ "$(probe_val MCP_BFF)" == "blocked" ]]; then
+    check_warn "Playground MCP ClusterIP still SSRF-blocked (Route workaround)"
+  else
+    check_fail "Playground MCP tool list failed on BFF-prefixed model"
+  fi
+  if [[ "$(probe_val VECTOR_STORE)" == "ok" ]]; then
+    check_pass "Playground CreateVectorStore (Granite embeddings)"
+  else
+    check_fail "Playground CreateVectorStore failed (Granite/FAISS)"
+  fi
+  BFF_CHAT="$(playground_bff_lsd_chat_status)"
+  if [[ "${BFF_CHAT}" == "ok" ]]; then
+    check_pass "Playground BFF /lsd/responses accepts UI model ids"
+  elif [[ "${BFF_CHAT}" == "unknown" ]]; then
+    check_warn "Could not reach Playground BFF /lsd/responses (oauth or rh-ai host)"
+  else
+    check_fail "Playground BFF /lsd/responses still 404s genai-bff-proxy models"
+  fi
 fi
 echo ""
 

@@ -61,7 +61,7 @@ See [docs/prerequisites.md](docs/prerequisites.md). In-cluster kickoff: [docs/bo
 
 ![Architecture Diagram](images/Gemini_Generated_Architecture.png)
 
-See [docs/architecture.md](docs/architecture.md) for the 3.6 request path, OGX Playground, in-cluster bootstrapper, and validated operational notes. Playground MCP still needs an apps Route on 3.6.0 OGX (`RHOAI-3.5-playground-mcp-ssrf`); ClusterIP is used if a later OGX image allows it.
+See [docs/architecture.md](docs/architecture.md) for the 3.6 request path, OGX Playground, in-cluster bootstrapper, and validated operational notes. Playground MCP uses ClusterIP on OpenShift AI 3.6.0 (no public Route). The 3.5 SSRF Route remains a fallback only if OGX `POST /v1/responses` still rejects ClusterIP.
 
 ## Demo Overview
 
@@ -93,6 +93,9 @@ Laptop-free: apply `manifests/bootstrapper/` instead of running phases on a lapt
 # Check all components are healthy
 bash setup/health-check.sh
 
+# Presenter-path regression (Playground BFF prefix, MCP, MaaS keys, WebUI, Dev Spaces)
+bash setup/demo-regression.sh
+
 # Attempt automatic recovery (WASM 503, AuthPolicies, leftover pods, OGX, Continue, WebUI, bootstrapper retry)
 bash setup/health-check.sh --fix
 
@@ -121,7 +124,7 @@ bash setup/12-uninstall-nemo-guardrails.sh
 | Doc | Contents |
 |---|---|
 | [docs/prerequisites.md](docs/prerequisites.md) | Cluster, AWS, network, storage, laptop vs in-cluster |
-| [docs/architecture.md](docs/architecture.md) | Request path, MaaS identity, OGX Playground, 3.5 notes, `RHOAI-3.5-playground-mcp-ssrf` |
+| [docs/architecture.md](docs/architecture.md) | Request path, MaaS identity, OGX Playground, ClusterIP MCP on 3.6 |
 | [docs/bootstrapper.md](docs/bootstrapper.md) | In-cluster kickoff, Web Terminal, `DEMO_RETRY`, image rebuild |
 | [docs/demo-guide.md](docs/demo-guide.md) | Presenter script, talking points, overnight recovery |
 | [docs/nemo-guardrails.md](docs/nemo-guardrails.md) | Optional TrustyAI NeMo Guardrails PII act |

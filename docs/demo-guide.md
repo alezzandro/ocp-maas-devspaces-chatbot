@@ -152,7 +152,7 @@ Before starting the live demo:
 - Show the streaming response
 - Point out response quality and speed
 - Optional MCP: "How many pods are running in models-as-a-service?"
-- **MCP URL:** On OpenShift AI **3.6.0** OGX still rejects ClusterIP (`RHOAI-3.5-playground-mcp-ssrf`). Catalog uses Route `https://openshift-mcp.<apps-domain>/mcp`. Do not present that Route as the production in-cluster pattern.
+- **MCP URL:** On OpenShift AI **3.6.0** Playground uses in-cluster ClusterIP `http://openshift-mcp-server.models-as-a-service.svc.cluster.local:8080/mcp` (NetworkPolicy: OGX + dashboard only). There is no public MCP Route. MCP Gateway is Technology Preview and is not in this demo ([Enable MCP lifecycle (3.6)](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-enabling_mcp_lifecycle_management)).
 
 **Talking points:**
 

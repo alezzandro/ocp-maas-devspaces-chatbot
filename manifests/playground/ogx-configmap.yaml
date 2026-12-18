@@ -26,6 +26,17 @@ data:
       - file_processors
     providers:
       inference:
+        # Playground BFF prefixes every CreateResponse model as
+        # genai-bff-proxy/<ogx-id>. remote::passthrough always verifies TLS
+        # (no tls_verify), so reuse remote::vllm with VLLM_TLS_VERIFY=false.
+        - provider_id: genai-bff-proxy
+          provider_type: remote::vllm
+          config:
+            base_url: ${env.VLLM_URL:=}
+            max_tokens: ${env.VLLM_MAX_TOKENS:=4096}
+            api_token: ${env.VLLM_API_TOKEN:=fake}
+            tls_verify: ${env.VLLM_TLS_VERIFY:=true}
+            refresh_models: false
         - provider_id: ${env.VLLM_URL:+vllm-inference}
           provider_type: remote::vllm
           config:
@@ -247,6 +258,15 @@ data:
           provider_id: sentence-transformers
           provider_model_id: ibm-granite/granite-embedding-125m-english
           model_type: embedding
+        # BFF sends genai-bff-proxy/<OGX model id>; map to the vLLM served name.
+        - model_id: vllm-inference/${env.INFERENCE_MODEL:=qwen3-8b-fp8}
+          provider_id: genai-bff-proxy
+          provider_model_id: ${env.INFERENCE_MODEL:=qwen3-8b-fp8}
+          model_type: llm
+        - model_id: vllm-inference/publishers/models-as-a-service/models/${env.INFERENCE_MODEL:=qwen3-8b-fp8}
+          provider_id: genai-bff-proxy
+          provider_model_id: publishers/models-as-a-service/models/${env.INFERENCE_MODEL:=qwen3-8b-fp8}
+          model_type: llm
       vector_dbs: []
       tool_groups:
         - toolgroup_id: builtin::websearch

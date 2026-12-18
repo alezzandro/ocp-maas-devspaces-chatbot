@@ -54,7 +54,7 @@ Stay in the OpenShift console. The page is enough for the decision. These object
 | Where is the tool decision enforced? | Route `agent-mcp` in project `agent-governance`, and AuthPolicy `agent-mcp-auth` in `openshift-ingress`. That policy targets `agent-mcp-gateway` only. `maas-gateway-auth` still targets `maas-default-gateway`. |
 | Can this admission webhook take down model serving? | Gatekeeper constraint `agent-governance-run-as-non-root` matches only `agent-governance`. The webhook failure policy is `Ignore`. |
 
-The playground ConfigMap keeps the OpenShift MCP Route (`https://openshift-mcp.<apps-domain>/mcp`) while regression `RHOAI-3.5-playground-mcp-ssrf` is open (OGX blocks ClusterIP MCP on 3.5.6; retest on 3.6). This act does not send the playground through the agent gateway. Agent workloads still call the MCP ClusterIP.
+On OpenShift AI 3.6 the playground ConfigMap uses the OpenShift MCP ClusterIP. This act does not send the playground through the agent gateway. Agent workloads still call that ClusterIP. MCP Gateway (Technology Preview) is not installed.
 
 ## Install and remove
 

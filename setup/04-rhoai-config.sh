@@ -128,7 +128,7 @@ echo "   Dashboard: Gen AI Studio, MCP catalog/registry, agents, AutoRAG, guardr
 echo "   tracing, AutoML, Eval Hub, tool calling, external models."
 
 echo "5. Creating MCP servers ConfigMap for Gen AI Playground..."
-# ClusterIP first. Phase 6 reconciles to a Route only if OGX still SSRF-blocks.
+# ClusterIP first. Phase 6 reconciles to a Route only if OGX Responses still SSRF-blocks.
 oc apply -f "${MANIFESTS_DIR}/rhoai-config/mcp-servers-configmap.yaml"
 
 echo "6. Creating HardwareProfile for L4 GPU..."
